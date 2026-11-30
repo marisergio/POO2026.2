@@ -1,9 +1,11 @@
 import classes.*;
 
+import java.sql.*;
+
 Scanner javain = new Scanner(System.in);
 
 void main() {
-    var produtos = new ArrayList<Produto>();
+
     var pessoas = new ArrayList<Pessoa>();
     RepositorioPessoa repositorioPessoa = new RepositorioPessoaBD();
 
@@ -16,12 +18,43 @@ void main() {
         switch (opcao) {
             case 1:
                 System.out.println("cadastrar produto");
-                produtos.add(cadastrarProduto());
+                cadastrarProduto();
                 break;
             case 2:
                 System.out.println("listar produtos");
+                String sql = "SELECT id, nome, preco FROM produto";
+                var produtos = new ArrayList<Produto>();
+                Connection conexao = null;
+                PreparedStatement stmt = null;
+                ResultSet rs = null;
+
+                try {
+                    conexao = ConexaoFactory.getConnection();
+                    stmt = conexao.prepareStatement(sql);
+                    rs = stmt.executeQuery();
+
+                    while (rs.next()) {
+                        Produto p = new Produto(
+                                rs.getInt("id"),
+                                rs.getString("nome"),
+                                rs.getDouble("preco")
+                        );
+                        produtos.add(p);
+                    }
+                } catch (SQLException e) {
+                    System.out.println(e.getMessage());
+                } finally {
+                    try {
+                        if (rs != null) rs.close();
+                        if (stmt != null) stmt.close();
+                        if (conexao != null) conexao.close();
+                    } catch (SQLException e) {
+                        System.out.println(e.getMessage());
+                    }
+                }
+
                 for (Produto p : produtos){
-                    System.out.println("Código: "+p.getCodigo());
+                    System.out.println("Código: "+p.getId());
                     System.out.println("Nome: "+p.getNome());
                     System.out.println("Preco: "+p.getPreco());
                 }
@@ -62,7 +95,6 @@ void main() {
                 System.out.println("opcao invalida");
         }
     }while (opcao!=0);
-
 }
 
 public void menu(){
@@ -76,18 +108,33 @@ public void menu(){
     System.out.println("0 - SAIR");
 }
 
-public Produto cadastrarProduto(){
-    System.out.println("Digite o código: ");
-    int codigo = javain.nextInt();
-    javain.nextLine();
+public void cadastrarProduto(){
     System.out.println("Digite o nome: ");
     String nome = javain.nextLine();
     System.out.println("Digite o preco: ");
     double preco = javain.nextDouble();
     javain.nextLine();
 
-    Produto produto = new Produto(codigo, nome, preco);
-    return produto;
+
+    Connection conexao = null;
+    PreparedStatement stmt = null;
+    ResultSet rs = null;
+    Produto produto = null;
+
+    try {
+        conexao = ConexaoFactory.getConnection();
+        String sql = "insert into produto(nome,preco) values(?, ?)";
+        stmt = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+        stmt.setString(1, nome);
+        stmt.setDouble(2, preco);
+        stmt.executeUpdate();
+        rs = stmt.getGeneratedKeys();
+        if (rs.next()) {
+            produto = new Produto(rs.getInt(1), nome, preco);
+        }
+    }catch (SQLException e){
+        System.out.println(e.getMessage());
+    }
 }
 
 public Cliente cadastrarCliente(){

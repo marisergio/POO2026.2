@@ -1,22 +1,26 @@
 package classes;
 
 public class Produto {
-    private int codigo;
+    private int id;
     private String nome;
     private double preco;
 
-    public Produto(int codigo, String nome, double preco) {
-        this.codigo = codigo;
+    public Produto(int id, String nome, double preco) {
+        this.id = id;
         this.nome = nome;
         this.preco = preco;
     }
 
-    public int getCodigo() {
-        return codigo;
+    public int getId() {
+        return id;
     }
 
     public String getNome() {
         return nome;
+    }
+
+    public void setId(int id){
+        this.id = id;
     }
 
     public double getPreco() {
