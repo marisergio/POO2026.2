@@ -60,22 +60,57 @@ void main() {
                 }
                 break;
             case 3:
+                System.out.println("EXIBIR PRODUTO");
+                System.out.println("Digite o nome do produto: ");
+                String nomeProdutoExibir = javain.nextLine();
+                Produto produtoExibir = buscarProdutoPorNome(nomeProdutoExibir);
+                System.out.println("ID  | NOME      |  PRECO" );
+                System.out.println(produtoExibir.getId() + " | "+produtoExibir.getNome()+" | "+produtoExibir.getPreco());
+                break;
+            case 4:
+                System.out.println("EDITAR PRODUTO");
+                System.out.println("Digite o id do produto: ");
+                int idProdutoEditar = javain.nextInt();
+                javain.nextLine();
+
+                Produto produtoEditar = buscarProdutoPorId(idProdutoEditar);
+                if(produtoEditar!=null) {
+                    System.out.println("Digite o novo nome: ");
+                    String nomePEditar = javain.nextLine();
+                    System.out.println("Digite o novo preco: ");
+                    double precoPEditar = javain.nextDouble();
+                    javain.nextLine();
+                    produtoEditar.setNome(nomePEditar);
+                    produtoEditar.setPreco(precoPEditar);
+                    atualizarProduto(produtoEditar);
+                }else {
+                    System.out.println("Produto nao encontrado com essa id: "+idProdutoEditar);
+                }
+                break;
+            case 5:
+                System.out.println("EXCLUIR PRODUTO");
+                System.out.println("Digite o id do produto: ");
+                int idProdutoExcluir = javain.nextInt();
+                javain.nextLine();
+                deletarProduto(idProdutoExcluir);
+                break;
+            case 6:
                 System.out.println("CADASTRAR CLIENTE");
                 Pessoa pessoa = cadastrarCliente();
                 repositorioPessoa.salvar(pessoa);
                 pessoas.add(pessoa);
                 break;
-            case 4:
+            case 7:
                 System.out.println("LISTAR PESSOAS");
                 for(Pessoa p : pessoas){
                     p.imprimir();
                 }
                 break;
-            case 5:
+            case 8:
                 System.out.println("CADASTRAR FUNCIONARIO");
                 pessoas.add(cadastrarFuncionario());
                 break;
-            case 6:
+            case 9:
                 System.out.println("ESCOLHA A FONTE DE ARMAZENAMENTO");
                 System.out.println("1 - Banco de Dados");
                 System.out.println("2 - Arquivo");
@@ -101,10 +136,13 @@ public void menu(){
     System.out.println("MENU");
     System.out.println("1 - Cadastrar produtos");
     System.out.println("2 - Listar produtos");
-    System.out.println("3 - Cadastrar cliente");
-    System.out.println("4 - Listar Pessoas");
-    System.out.println("5 - Cadastrar Funcionario");
-    System.out.println("6 - Escolha o mecanismo de armazenamento");
+    System.out.println("3 - Exibir Produto");
+    System.out.println("4 - Editar Produto");
+    System.out.println("5 - Excluir Produto");
+    System.out.println("6 - Cadastrar cliente");
+    System.out.println("7 - Listar Pessoas");
+    System.out.println("8 - Cadastrar Funcionario");
+    System.out.println("9 - Escolha o mecanismo de armazenamento");
     System.out.println("0 - SAIR");
 }
 
@@ -137,6 +175,122 @@ public void cadastrarProduto(){
     }
 }
 
+// 3. BUSCAR POR ID (Read)
+public Produto buscarProdutoPorId(int id) {
+    String sql = "SELECT id, nome, preco FROM produto WHERE id = ?";
+    Connection conn = null;
+    PreparedStatement stmt = null;
+    ResultSet rs = null;
+
+    try {
+        conn = ConexaoFactory.getConnection();
+        stmt = conn.prepareStatement(sql);
+        stmt.setInt(1, id);
+        rs = stmt.executeQuery();
+
+        if (rs.next()) {
+            return new Produto(
+                    rs.getInt("id"),
+                    rs.getString("nome"),
+                    rs.getDouble("preco")
+            );
+        }
+    } catch (SQLException e) {
+        System.out.println("Erro ao buscar pessoa: " + e.getMessage());
+    } finally {
+        try {
+            if (rs != null) rs.close();
+            if (stmt != null) stmt.close();
+            if (conn != null) conn.close();
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar recursos: " + e.getMessage());
+        }
+    }
+    return null;
+}
+
+public Produto buscarProdutoPorNome(String nome) {
+    nome = "%"+nome+"%";
+    String sql = "SELECT id, nome, preco FROM produto WHERE nome like ?";
+    Connection conn = null;
+    PreparedStatement stmt = null;
+    ResultSet rs = null;
+
+    try {
+        conn = ConexaoFactory.getConnection();
+        stmt = conn.prepareStatement(sql);
+        stmt.setString(1, nome);
+        rs = stmt.executeQuery();
+
+        if (rs.next()) {
+            return new Produto(
+                    rs.getInt("id"),
+                    rs.getString("nome"),
+                    rs.getDouble("preco")
+            );
+        }
+    } catch (SQLException e) {
+        System.out.println("Erro ao buscar pessoa: " + e.getMessage());
+    } finally {
+        try {
+            if (rs != null) rs.close();
+            if (stmt != null) stmt.close();
+            if (conn != null) conn.close();
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar recursos: " + e.getMessage());
+        }
+    }
+    return null;
+}
+
+public void atualizarProduto(Produto produto) {
+    String sql = "UPDATE produto SET nome = ?, preco = ? WHERE id = ?";
+    Connection conn = null;
+    PreparedStatement stmt = null;
+
+    try {
+        conn = ConexaoFactory.getConnection();
+        stmt = conn.prepareStatement(sql);
+
+        stmt.setString(1, produto.getNome());
+        stmt.setDouble(2, produto.getPreco());
+        stmt.setInt(3, produto.getId());
+        stmt.executeUpdate();
+    } catch (SQLException e) {
+        System.out.println("Erro ao atualizar pessoa: " + e.getMessage());
+    } finally {
+        try {
+            if (stmt != null) stmt.close();
+            if (conn != null) conn.close();
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar recursos: " + e.getMessage());
+        }
+    }
+}
+
+// 5. DELETAR (Delete)
+public void deletarProduto(int id) {
+    String sql = "DELETE FROM produto WHERE id = ?";
+    Connection conn = null;
+    PreparedStatement stmt = null;
+
+    try {
+        conn = ConexaoFactory.getConnection();
+        stmt = conn.prepareStatement(sql);
+        stmt.setInt(1, id);
+        stmt.executeUpdate();
+    } catch (SQLException e) {
+        System.out.println("Erro ao deletar pessoa: " + e.getMessage());
+    } finally {
+        try {
+            if (stmt != null) stmt.close();
+            if (conn != null) conn.close();
+        } catch (SQLException e) {
+            System.out.println("Erro ao fechar recursos: " + e.getMessage());
+        }
+    }
+}
+
 public Cliente cadastrarCliente(){
     System.out.println("Digite o nome: ");
     String nome = javain.nextLine();
@@ -162,4 +316,6 @@ public Funcionario cadastrarFuncionario(){
     return new Funcionario(nome, email, telefone, cargo);
 
 }
+
+
 
